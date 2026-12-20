@@ -10,9 +10,9 @@
 
 <div align="center">
   <p>
-    Halo, aku <b>Minits</b> — saat ini masih menempuh studi <b>D4 Teknik Telekomunikasi</b> (Semester 3) di <b>Politeknik Negeri Bandung</b>.<br />
+    Halo, aku <b>Minits</b> - saat ini sedang menempuh studi <b>D4 Teknik Telekomunikasi</b> di <b>Politeknik Negeri Bandung</b>.<br />
     Suka ngoprek sistem otomatis, robotika, dan arsitektur bot yang rapi dari nol.<br />
-    <i>Nothing too fancy here — just quiet commits, clean logic, and soft Watatsumi vibes.</i> 🫧
+    <i>Nothing too fancy here - just quiet commits, clean logic, and soft Watatsumi vibes.</i> 🫧
   </p>
 </div>
 
@@ -26,11 +26,13 @@
 
 ### 🌊 What I'm Exploring & Building
 
-- **Caveine Ecosystem** — Merancang dan memelihara multi-bot architecture untuk komunitas 43k+ member (automasi, moderasi berbasis AI, logging, & database sync).
-- **Robotika Polban (`@RobotikaPolban`)** — Tim *programming* untuk pengembangan sistem robotika dan persiapan kompetisi KRAI.
-- **Telecom & Embedded** — Belajar sinyal, jaringan, elektronika, serta eksperimen hardware-software seperti **AMOS**.
+<img align="right" src="./assets/kokomi-sleepy.gif" width="115" alt="Kokomi Sleepy" />
 
-<br />
+- **Caveine Ecosystem** - Merancang dan memelihara multi-bot architecture untuk komunitas 43k+ member (automasi, moderasi berbasis AI, logging, & database sync).
+- **Robotika Polban (`@RobotikaPolban`)** - Tim *programming* untuk pengembangan sistem robotika dan persiapan kompetisi KRAI.
+- **Telecom & Embedded** - Belajar sinyal, jaringan, elektronika, serta eksperimen hardware-software seperti **AMOS**.
+
+<br clear="right" />
 
 ### 🐚 Soft Toolkit
 
@@ -47,13 +49,15 @@
 <br />
 
 <details>
-  <summary><b>🫧 Little Notes</b> — <i>klik kalau penasaran</i></summary>
+  <summary><b>🫧 Little Notes</b> - <i>klik kalau penasaran</i></summary>
   <br />
+  <img align="right" src="./assets/kokomi-donut.gif" width="95" alt="Kokomi Donut" />
   <ul>
-    <li><b>Status:</b> Majoring in Telecommunication Engineering (Semester 3 @ Polban).</li>
+    <li><b>Status:</b> Majoring in Telecommunication Engineering @ Polban.</li>
     <li><b>Main Playground:</b> Sebagian besar proyek aktif berjalan di <i>private repositories</i>, jadi grafik commit di bawah adalah jejak utamanya.</li>
-    <li><b>Aesthetic:</b> Sangonomiya Kokomi &amp; Watatsumi Island — soft pastel aqua, pearl, dan sakura blush.</li>
+    <li><b>Aesthetic:</b> Sangonomiya Kokomi &amp; Watatsumi Island - soft pastel aqua, pearl, dan sakura blush.</li>
   </ul>
+  <br clear="right" />
 </details>
 
 <br />
@@ -67,7 +71,7 @@
 </div>
 
 <div align="center">
-  <sub><b>Commit Ripples</b> — updated daily</sub>
+  <sub><b>Commit Ripples</b> - updated daily</sub>
   <br /><br />
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Miinitss/Miinitss/output/github-contribution-grid-snake-dark.svg" />
