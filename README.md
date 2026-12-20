@@ -42,7 +42,7 @@
   <img src="https://img.shields.io/badge/Discord.py-C9C3F5?style=flat-square&logo=discord&logoColor=1E2A44" alt="Discord.py" />
   <img src="https://img.shields.io/badge/PostgreSQL-A9D8F5?style=flat-square&logo=postgresql&logoColor=1E2A44" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/Supabase-B4E4D8?style=flat-square&logo=supabase&logoColor=1E2A44" alt="Supabase" />
-  <img src="https://img.shields.io/badge/Linux-F7C5D3?style=flat-square&logo=linux&logoColor=1E2A44" alt="Linux" />
+  <img src="https://img.shields.io/badge/macOS-F7C5D3?style=flat-square&logo=apple&logoColor=1E2A44" alt="macOS" />
   <img src="https://img.shields.io/badge/Git-F5B7C8?style=flat-square&logo=git&logoColor=1E2A44" alt="Git" />
 </div>
 
@@ -71,12 +71,10 @@
 </div>
 
 <div align="center">
-  <sub><b>Commit Ripples</b> - updated daily</sub>
-  <br /><br />
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Miinitss/Miinitss/output/github-contribution-grid-snake-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Miinitss/Miinitss/output/github-contribution-grid-snake.svg" />
-    <img alt="Contribution Snake" src="https://raw.githubusercontent.com/Miinitss/Miinitss/output/github-contribution-grid-snake-dark.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Miinitss/Miinitss/output/watatsumi-koi-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Miinitss/Miinitss/output/watatsumi-koi-light.svg" />
+    <img alt="Watatsumi Koi Commit Ripples" src="https://raw.githubusercontent.com/Miinitss/Miinitss/output/watatsumi-koi-dark.svg" width="100%" />
   </picture>
   <br />
   <sub><i>made with calm tides &amp; pastel dreams</i> 🫧</sub>
