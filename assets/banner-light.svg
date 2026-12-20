@@ -1,5 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 240" width="900" height="240" role="img" aria-label="Minits Watatsumi Minimalist Light Banner">
   <defs>
+    <style>
+      @keyframes waveSlide1 {
+        0% { transform: translateX(0px); }
+        100% { transform: translateX(450px); }
+      }
+      @keyframes waveSlide2 {
+        0% { transform: translateX(450px); }
+        100% { transform: translateX(0px); }
+      }
+      @keyframes shellFloat {
+        0%, 100% { transform: translateY(-6px); }
+        50% { transform: translateY(7px); }
+      }
+      @keyframes ringSpin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      @keyframes twinkle {
+        0%, 100% { opacity: 0.25; transform: scale(0.82); }
+        50% { opacity: 1; transform: scale(1.18); }
+      }
+      @keyframes bubbleRise1 {
+        0% { transform: translateY(25px); opacity: 0; }
+        25% { opacity: 0.85; }
+        80% { opacity: 0.65; }
+        100% { transform: translateY(-75px); opacity: 0; }
+      }
+      @keyframes bubbleRise2 {
+        0% { transform: translateY(20px); opacity: 0; }
+        30% { opacity: 0.8; }
+        85% { opacity: 0.55; }
+        100% { transform: translateY(-85px); opacity: 0; }
+      }
+      .wave1 { animation: waveSlide1 8s linear infinite; }
+      .wave2 { animation: waveSlide2 11s linear infinite; }
+      .shell-bob { animation: shellFloat 3.8s ease-in-out infinite; }
+      .halo-ring { transform-origin: 0px 0px; animation: ringSpin 28s linear infinite; }
+      .spark1 { transform-origin: -56px -24px; animation: twinkle 2.8s ease-in-out infinite; }
+      .spark2 { transform-origin: 52px -32.5px; animation: twinkle 2.3s ease-in-out 0.8s infinite; }
+      .spark3 { transform-origin: 48px 38.4px; animation: twinkle 3.2s ease-in-out 1.4s infinite; }
+      .b1 { animation: bubbleRise1 5.2s ease-in-out infinite; }
+      .b2 { animation: bubbleRise2 6.4s ease-in-out 1.6s infinite; }
+      .b3 { animation: bubbleRise1 4.6s ease-in-out 2.5s infinite; }
+      .b4 { animation: bubbleRise2 5.8s ease-in-out 0.7s infinite; }
+    </style>
     <linearGradient id="bgLight" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#EFF9FD"/>
       <stop offset="52%" stop-color="#F8F5FC"/>
@@ -18,19 +63,19 @@
       <stop offset="100%" stop-color="#D7CBFA" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="shellGradL" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F49CB5" stop-opacity="0.9"/>
-      <stop offset="55%" stop-color="#B9A7F0" stop-opacity="0.75"/>
-      <stop offset="100%" stop-color="#69BFE8" stop-opacity="0.88"/>
+      <stop offset="0%" stop-color="#F49CB5" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#B9A7F0" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#69BFE8" stop-opacity="0.9"/>
     </linearGradient>
     <linearGradient id="waveGradL1" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#7BC8EB" stop-opacity="0.22"/>
-      <stop offset="50%" stop-color="#F4A4B8" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#7BC8EB" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="#7BC8EB" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#F4A4B8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#7BC8EB" stop-opacity="0.30"/>
     </linearGradient>
     <linearGradient id="waveGradL2" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#F4A4B8" stop-opacity="0.16"/>
-      <stop offset="50%" stop-color="#8ED6F5" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#F4A4B8" stop-opacity="0.16"/>
+      <stop offset="0%" stop-color="#F4A4B8" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#8ED6F5" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#F4A4B8" stop-opacity="0.22"/>
     </linearGradient>
     <radialGradient id="pearlCoreL" cx="35%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#FFFFFF"/>
@@ -49,55 +94,32 @@
     <rect width="900" height="240" fill="url(#glowLavL)"/>
 
     <g>
-      <path d="M-900 184 Q-787 166 -675 184 T-450 184 T-225 184 T0 184 T225 184 T450 184 T675 184 T900 184 L900 240 L-900 240 Z" fill="url(#waveGradL1)">
-        <animateTransform attributeName="transform" type="translate" from="0 0" to="450 0" dur="14s" repeatCount="indefinite"/>
-      </path>
-      <path d="M-900 198 Q-787 212 -675 198 T-450 198 T-225 198 T0 198 T225 198 T450 198 T675 198 T900 198 L900 240 L-900 240 Z" fill="url(#waveGradL2)">
-        <animateTransform attributeName="transform" type="translate" from="450 0" to="0 0" dur="18s" repeatCount="indefinite"/>
-      </path>
+      <path class="wave1" d="M-900 182 Q-787 160 -675 182 T-450 182 T-225 182 T0 182 T225 182 T450 182 T675 182 T900 182 L900 240 L-900 240 Z" fill="url(#waveGradL1)"/>
+      <path class="wave2" d="M-900 196 Q-787 216 -675 196 T-450 196 T-225 196 T0 196 T225 196 T450 196 T675 196 T900 196 L900 240 L-900 240 Z" fill="url(#waveGradL2)"/>
     </g>
 
-    <g fill="none" stroke="#69BFE8" stroke-opacity="0.45">
-      <circle cx="628" cy="195" r="4.5">
-        <animate attributeName="cy" values="205;135;205" dur="7.5s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" values="0;0.75;0" dur="7.5s" repeatCount="indefinite"/>
-      </circle>
-      <circle cx="812" cy="180" r="3.2" stroke="#E889A8">
-        <animate attributeName="cy" values="192;118;192" dur="9s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" values="0;0.8;0" dur="9s" repeatCount="indefinite"/>
-      </circle>
-      <circle cx="565" cy="168" r="2.6">
-        <animate attributeName="cy" values="175;108;175" dur="6.5s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" values="0;0.65;0" dur="6.5s" repeatCount="indefinite"/>
-      </circle>
-      <circle cx="755" cy="70" r="2.8" stroke="#E889A8">
-        <animate attributeName="cy" values="88;42;88" dur="8.2s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" values="0;0.7;0" dur="8.2s" repeatCount="indefinite"/>
-      </circle>
+    <g fill="#7BC8EB" fill-opacity="0.18" stroke="#69BFE8" stroke-width="1.2">
+      <circle class="b1" cx="628" cy="188" r="5"/>
+      <circle class="b2" cx="812" cy="178" r="3.8" stroke="#E889A8" fill="#F4A4B8"/>
+      <circle class="b3" cx="565" cy="175" r="3.2"/>
+      <circle class="b4" cx="755" cy="95" r="3.5" stroke="#E889A8" fill="#F4A4B8"/>
     </g>
 
     <g transform="translate(728, 114)">
-      <circle cx="0" cy="0" r="64" fill="none" stroke="#69BFE8" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="4 6"/>
-      <circle cx="0" cy="0" r="48" fill="#FFFFFF" fill-opacity="0.42" stroke="#F0A1B8" stroke-opacity="0.35" stroke-width="1"/>
+      <circle class="halo-ring" cx="0" cy="0" r="64" fill="none" stroke="#69BFE8" stroke-opacity="0.36" stroke-width="1.3" stroke-dasharray="5 7"/>
+      <circle cx="0" cy="0" r="48" fill="#FFFFFF" fill-opacity="0.46" stroke="#F0A1B8" stroke-opacity="0.40" stroke-width="1"/>
 
-      <g>
-        <animateTransform attributeName="transform" type="translate" values="0 -3; 0 4; 0 -3" dur="5.5s" repeatCount="indefinite"/>
-        <path d="M0 -34 C14 -34 29 -22 34 -4 C36 6 28 18 16 22 C10 24 6 28 0 28 C-6 28 -10 24 -16 22 C-28 18 -36 6 -34 -4 C-29 -22 -14 -34 0 -34 Z" fill="url(#shellGradL)" fill-opacity="0.22" stroke="url(#shellGradL)" stroke-width="1.5"/>
-        <path d="M0 -32 L0 12 M-14 -28 L-6 12 M14 -28 L6 12 M-25 -16 L-12 14 M25 -16 L12 14" stroke="#D97A9A" stroke-opacity="0.38" stroke-width="1" stroke-linecap="round"/>
-        <path d="M-24 14 Q0 28 24 14" fill="none" stroke="#5DB6E2" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round"/>
+      <g class="shell-bob">
+        <path d="M0 -34 C14 -34 29 -22 34 -4 C36 6 28 18 16 22 C10 24 6 28 0 28 C-6 28 -10 24 -16 22 C-28 18 -36 6 -34 -4 C-29 -22 -14 -34 0 -34 Z" fill="url(#shellGradL)" fill-opacity="0.25" stroke="url(#shellGradL)" stroke-width="1.6"/>
+        <path d="M0 -32 L0 12 M-14 -28 L-6 12 M14 -28 L6 12 M-25 -16 L-12 14 M25 -16 L12 14" stroke="#D97A9A" stroke-opacity="0.45" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M-24 14 Q0 28 24 14" fill="none" stroke="#5DB6E2" stroke-opacity="0.65" stroke-width="1.4" stroke-linecap="round"/>
         <circle cx="0" cy="6" r="10.5" fill="url(#pearlCoreL)" stroke="#E3A4BC" stroke-opacity="0.45" stroke-width="0.9"/>
         <circle cx="-3.5" cy="2.5" r="2.6" fill="#FFFFFF" fill-opacity="0.95"/>
       </g>
 
-      <path d="M-56 -32 L-54 -26 L-48 -24 L-54 -22 L-56 -16 L-58 -22 L-64 -24 L-58 -26 Z" fill="#EB8CA9" fill-opacity="0.88">
-        <animate attributeName="opacity" values="0.35;0.95;0.35" dur="4s" repeatCount="indefinite"/>
-      </path>
-      <path d="M52 -38 L53.5 -34 L57.5 -32.5 L53.5 -31 L52 -27 L50.5 -31 L46.5 -32.5 L50.5 -34 Z" fill="#5CB6E2" fill-opacity="0.9">
-        <animate attributeName="opacity" values="0.9;0.3;0.9" dur="3.4s" repeatCount="indefinite"/>
-      </path>
-      <path d="M48 34 L49.2 37.2 L52.4 38.4 L49.2 39.6 L48 42.8 L46.8 39.6 L43.6 38.4 L46.8 37.2 Z" fill="#E889A8" fill-opacity="0.82">
-        <animate attributeName="opacity" values="0.4;0.95;0.4" dur="4.8s" repeatCount="indefinite"/>
-      </path>
+      <path class="spark1" d="M-56 -32 L-54 -26 L-48 -24 L-54 -22 L-56 -16 L-58 -22 L-64 -24 L-58 -26 Z" fill="#EB8CA9"/>
+      <path class="spark2" d="M52 -38 L53.5 -34 L57.5 -32.5 L53.5 -31 L52 -27 L50.5 -31 L46.5 -32.5 L50.5 -34 Z" fill="#5CB6E2"/>
+      <path class="spark3" d="M48 34 L49.2 37.2 L52.4 38.4 L49.2 39.6 L48 42.8 L46.8 39.6 L43.6 38.4 L46.8 37.2 Z" fill="#E889A8"/>
     </g>
 
     <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">
