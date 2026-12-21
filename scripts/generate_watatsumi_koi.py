@@ -6,7 +6,12 @@ import sys
 import urllib.request
 from typing import Any
 
-from koi_path import build_graceful_koi_path, plan_koi_tour, select_plus_popups
+from koi_path import (
+    build_graceful_koi_path,
+    plan_koi_tour,
+    select_plus_popups,
+    select_ripple_indices,
+)
 
 LEVEL_MAP = {
     "NONE": 0,
@@ -161,13 +166,14 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     display_total = max(total_all, sum_active)
 
     t_start = 4.0
-    t_end = 88.0
+    t_end = 86.0
 
     graceful_pts: list[tuple[float, float, float, float]] = []
     if tour:
         graceful_pts, timing_map = build_graceful_koi_path(tour, t_start, t_end, samples=110)
         for i, c in enumerate(tour):
             c["t"] = timing_map.get(i, t_start)
+        tour.sort(key=lambda item: (item["t"], item["col"], item["row"]))
 
     css_rules: list[str] = [
         "@keyframes bodySway { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }",
@@ -210,13 +216,13 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     ripples: list[str] = []
     popups: list[str] = []
 
-    ripple_step = max(1, len(tour) // 70)
-    popup_indices = select_plus_popups(tour, max_popups=16)
+    ripple_indices = select_ripple_indices(tour, max_ripples=42)
+    popup_indices = select_plus_popups(tour, max_popups=14)
 
     for i, c in enumerate(tour):
         t = c["t"]
         t_pre = max(0.0, t - 0.35)
-        t_post = min(96.0, t + 0.55)
+        t_post = min(95.5, t + 0.55)
         css_rules.append(
             f"@keyframes e{i} {{ 0%, {t_pre:.2f}% {{ opacity: 1; }} {t_post:.2f}%, 96.5% {{ opacity: 0; }} 99.5%, 100% {{ opacity: 1; }} }}"
         )
@@ -225,7 +231,7 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
             f'fill="{th["dots"][c["lvl"]]}" style="animation:e{i} {dur:.0f}s linear infinite"/>'
         )
 
-        if i % ripple_step == 0 or c["lvl"] >= 3:
+        if i in ripple_indices:
             r_end = min(97.0, t + 4.8)
             r_mid = min(96.5, t + 1.4)
             col_r = th["ripple_alt"] if c["lvl"] >= 3 else th["ripple"]
@@ -262,26 +268,25 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
             cum += c["count"]
             if i % stride == 0 or i == len(tour) - 1:
                 val = display_total if i == len(tour) - 1 else min(display_total, cum)
-                if val > milestones[-1][1]:
-                    milestones.append((c["t"], val))
+                mt = max(milestones[-1][0] + 0.25, float(c["t"]))
+                if val > milestones[-1][1] and mt < 96.0:
+                    milestones.append((mt, val))
         if milestones[-1][1] != display_total:
-            milestones.append((t_end, display_total))
+            milestones.append((min(95.5, max(milestones[-1][0] + 0.25, t_end)), display_total))
 
         for m_i, (mt, mval) in enumerate(milestones):
             next_t = milestones[m_i + 1][0] if m_i + 1 < len(milestones) else 97.5
-            s0 = max(0.0, mt - 0.05)
-            s1 = min(99.5, next_t - 0.05)
             if m_i == 0:
                 css_rules.append(
-                    f"@keyframes c{m_i} {{ 0%, {s1:.2f}% {{ opacity: 1; }} {next_t:.2f}%, 97.5% {{ opacity: 0; }} 99%, 100% {{ opacity: 1; }} }}"
+                    f"@keyframes c{m_i} {{ 0% {{ opacity: 1; }} {next_t:.2f}% {{ opacity: 0; }} 99% {{ opacity: 1; }} 100% {{ opacity: 1; }} }}"
                 )
             else:
                 css_rules.append(
-                    f"@keyframes c{m_i} {{ 0%, {s0:.2f}% {{ opacity: 0; }} {mt:.2f}%, {s1:.2f}% {{ opacity: 1; }} {next_t:.2f}%, 100% {{ opacity: 0; }} }}"
+                    f"@keyframes c{m_i} {{ 0% {{ opacity: 0; }} {mt:.2f}% {{ opacity: 1; }} {next_t:.2f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}"
                 )
             counter_elems.append(
                 f'<text x="854" y="28" text-anchor="end" font-size="11.5" font-weight="600" fill="{th["counter"]}" '
-                f'style="opacity:0;animation:c{m_i} {dur:.0f}s linear infinite">{mval} / {display_total} ripples</text>'
+                f'style="opacity:0;animation:c{m_i} {dur:.0f}s steps(1, end) infinite">{mval} / {display_total} ripples</text>'
             )
     else:
         counter_elems.append(

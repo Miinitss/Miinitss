@@ -33,8 +33,8 @@ def _build_spine_anchors(
         span_y = y_hi - y_lo
         if len(grp) >= 3 and span_y >= 24.0:
             wave = math.sin(dense_phase)
-            dense_phase += 0.78
-            target_y = y_mid + wave * (span_y * 0.34)
+            dense_phase += 0.72
+            target_y = y_mid + wave * (span_y * 0.36)
         else:
             target_y = y_mid
         density = min(1.0, (len(grp) - 1) / 5.0)
@@ -154,21 +154,19 @@ def build_graceful_koi_path(
         ema = 0.80 * ema + 0.20 * raw_angles[i]
         smoothed_pts.append((ux, uy, ut, ema))
 
+    t_cap = min(92.0, t_end + 4.0)
     timing: dict[int, float] = {}
     for idx, c in enumerate(tour):
         gx = float(c["x"])
         gy = float(c["y"])
-        best_p = min(
-            smoothed_pts,
-            key=lambda p: math.hypot((p[0] - gx) * 1.45, (p[1] - gy) * 0.65),
-        )
-        radial_dist = math.hypot(best_p[0] - gx, best_p[1] - gy)
-        wake_delay = min(1.85, radial_dist * 0.024)
-        timing[idx] = max(t_start, min(t_end, best_p[2] + wake_delay))
+        best_p = min(smoothed_pts, key=lambda p: math.hypot(p[0] - gx, p[1] - gy))
+        dist = math.hypot(best_p[0] - gx, best_p[1] - gy)
+        wake_delay = 0.0 if dist <= 18.0 else min(3.2, (dist - 16.0) * 0.045)
+        timing[idx] = max(t_start, min(t_cap, best_p[2] + wake_delay))
     return smoothed_pts, timing
 
 
-def select_plus_popups(tour: list[dict[str, Any]], max_popups: int = 16) -> set[int]:
+def select_plus_popups(tour: list[dict[str, Any]], max_popups: int = 14) -> set[int]:
     ranked = sorted(range(len(tour)), key=lambda i: (-tour[i]["count"], i))
     chosen: list[int] = []
     for idx in ranked:
@@ -178,7 +176,21 @@ def select_plus_popups(tour: list[dict[str, Any]], max_popups: int = 16) -> set[
         if c["count"] <= 0:
             continue
         too_close = any(
-            abs(c["t"] - tour[j]["t"]) < 2.8 and math.hypot(c["x"] - tour[j]["x"], c["y"] - tour[j]["y"]) < 42
+            abs(c["t"] - tour[j]["t"]) < 3.4 and math.hypot(c["x"] - tour[j]["x"], c["y"] - tour[j]["y"]) < 46
+            for j in chosen
+        )
+        if not too_close:
+            chosen.append(idx)
+    return set(chosen)
+
+
+def select_ripple_indices(tour: list[dict[str, Any]], max_ripples: int = 42) -> set[int]:
+    chosen: list[int] = []
+    for idx, c in enumerate(tour):
+        if len(chosen) >= max_ripples:
+            break
+        too_close = any(
+            abs(c["t"] - tour[j]["t"]) < 1.8 and math.hypot(c["x"] - tour[j]["x"], c["y"] - tour[j]["y"]) < 30.0
             for j in chosen
         )
         if not too_close:
