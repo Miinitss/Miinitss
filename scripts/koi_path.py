@@ -23,7 +23,8 @@ def _build_spine_anchors(
 ) -> list[tuple[float, float, float]]:
     anchors: list[tuple[float, float, float]] = []
     dense_phase = 0.0
-    for col in cols:
+    last_idx = len(cols) - 1
+    for i, col in enumerate(cols):
         grp = by_col[col]
         cx = sum(float(g["x"]) for g in grp) / len(grp)
         ys = [float(g["y"]) for g in grp]
@@ -34,7 +35,8 @@ def _build_spine_anchors(
         if len(grp) >= 3 and span_y >= 24.0:
             wave = math.sin(dense_phase)
             dense_phase += 0.72
-            target_y = y_mid + wave * (span_y * 0.36)
+            end_damp = 0.45 if i == last_idx else (0.75 if i == last_idx - 1 else 1.0)
+            target_y = y_mid + wave * (span_y * 0.30 * end_damp)
         else:
             target_y = y_mid
         density = min(1.0, (len(grp) - 1) / 5.0)
@@ -160,9 +162,12 @@ def build_graceful_koi_path(
         gx = float(c["x"])
         gy = float(c["y"])
         best_p = min(smoothed_pts, key=lambda p: math.hypot(p[0] - gx, p[1] - gy))
+        cross_p = min(smoothed_pts, key=lambda p: abs(p[0] - gx))
         dist = math.hypot(best_p[0] - gx, best_p[1] - gy)
-        wake_delay = 0.0 if dist <= 18.0 else min(3.2, (dist - 16.0) * 0.045)
-        timing[idx] = max(t_start, min(t_cap, best_p[2] + wake_delay))
+        wake_delay = 0.0 if dist <= 18.0 else min(1.15, (dist - 16.0) * 0.018)
+        raw_t = best_p[2] + wake_delay
+        max_lag_t = cross_p[2] + 1.05
+        timing[idx] = max(t_start, min(t_cap, min(raw_t, max_lag_t)))
     return smoothed_pts, timing
 
 
