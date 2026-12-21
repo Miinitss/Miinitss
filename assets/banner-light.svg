@@ -43,6 +43,16 @@
       .b1 { animation: bubbleRise1 5.2s ease-in-out infinite; }
       .b2 { animation: bubbleRise2 6.4s ease-in-out 1.6s infinite; }
       .b3 { animation: bubbleRise1 4.6s ease-in-out 2.5s infinite; }
+      @keyframes starGlow {
+        0%, 100% { opacity: 0.42; transform: scale(0.84) rotate(0deg); }
+        50% { opacity: 1; transform: scale(1.16) rotate(12deg); }
+      }
+      @keyframes pillStarPulse {
+        0%, 100% { opacity: 0.55; transform: scale(0.88); }
+        50% { opacity: 1; transform: scale(1.18); }
+      }
+      .title-star { animation: starGlow 3s ease-in-out infinite; }
+      .pill-star { animation: pillStarPulse 2.6s ease-in-out infinite; }
       .b4 { animation: bubbleRise2 5.8s ease-in-out 0.7s infinite; }
     </style>
     <linearGradient id="bgLight" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -124,9 +134,11 @@
 
     <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">
       <rect x="52" y="42" width="234" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.72" stroke="#85CBEB" stroke-opacity="0.48" stroke-width="1"/>
-      <text x="169" y="58" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="1.7" fill="#3B82A8">✦  WATATSUMI  ·  BANDUNG, ID</text>
+      <g transform="translate(74, 54)"><path class="pill-star" d="M0 -4.8 L1.3 -1.3 L4.8 0 L1.3 1.3 L0 4.8 L-1.3 1.3 L-4.8 0 L-1.3 -1.3 Z" fill="#3B82A8"/></g>
+      <text x="175" y="58" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="1.7" fill="#3B82A8">WATATSUMI  ·  BANDUNG, ID</text>
 
-      <text x="52" y="114" font-size="38" font-weight="700" letter-spacing="-0.4" fill="#233254">Hi, I'm Minits <tspan fill="#E889A8" font-size="22" dy="-6">✦</tspan></text>
+      <text x="52" y="114" font-size="38" font-weight="700" letter-spacing="-0.4" fill="#233254">Hi, I'm Minits</text>
+      <g transform="translate(312, 97)"><path class="title-star" d="M0 -9.5 L2.5 -2.5 L9.5 0 L2.5 2.5 L0 9.5 L-2.5 2.5 L-9.5 0 L-2.5 -2.5 Z" fill="#E889A8"/></g>
 
       <text x="52" y="146" font-size="14.5" font-weight="400" fill="#4C5F84">Majoring in Telecommunication Engineering · Robotics &amp; Bot Systems</text>
       <text x="52" y="174" font-size="12.5" font-style="italic" fill="#C46B87">"Calm like the tides, steady like every commit."</text>
