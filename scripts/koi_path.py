@@ -17,14 +17,42 @@ def plan_koi_tour(active: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return tour
 
 
-def _sample_catmull_rom(anchors: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    dense: list[tuple[float, float]] = []
+def _build_spine_anchors(
+    cols: list[int],
+    by_col: dict[int, list[dict[str, Any]]],
+) -> list[tuple[float, float, float]]:
+    anchors: list[tuple[float, float, float]] = []
+    dense_phase = 0.0
+    for col in cols:
+        grp = by_col[col]
+        cx = sum(float(g["x"]) for g in grp) / len(grp)
+        ys = [float(g["y"]) for g in grp]
+        y_lo = min(ys)
+        y_hi = max(ys)
+        y_mid = sum(ys) / len(ys)
+        span_y = y_hi - y_lo
+        if len(grp) >= 3 and span_y >= 24.0:
+            wave = math.sin(dense_phase)
+            dense_phase += 0.78
+            target_y = y_mid + wave * (span_y * 0.34)
+        else:
+            target_y = y_mid
+        density = min(1.0, (len(grp) - 1) / 5.0)
+        anchors.append((cx, max(56.0, min(148.0, target_y)), density))
+    return anchors
+
+
+def _sample_catmull_rom(
+    anchors: list[tuple[float, float, float]],
+) -> list[tuple[float, float, float]]:
+    dense: list[tuple[float, float, float]] = []
     if len(anchors) == 2:
         for k in range(40):
             u = k / 39.0
             dense.append((
                 anchors[0][0] + u * (anchors[1][0] - anchors[0][0]),
                 anchors[0][1] + u * (anchors[1][1] - anchors[0][1]),
+                anchors[0][2] + u * (anchors[1][2] - anchors[0][2]),
             ))
         return dense
     for i in range(len(anchors) - 1):
@@ -50,30 +78,33 @@ def _sample_catmull_rom(anchors: list[tuple[float, float]]) -> list[tuple[float,
                 + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2
                 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3
             )
-            dense.append((x, max(56.0, min(148.0, y))))
+            dens = p1[2] + u * (p2[2] - p1[2])
+            dense.append((x, max(56.0, min(148.0, y)), dens))
     dense.append(anchors[-1])
     return dense
 
 
-def _resample_uniform(
-    dense: list[tuple[float, float]],
+def _resample_weighted(
+    dense: list[tuple[float, float, float]],
     t_start: float,
     t_end: float,
     samples: int,
 ) -> list[tuple[float, float, float]]:
-    arc = [0.0]
+    weighted = [0.0]
     for i in range(1, len(dense)):
-        arc.append(arc[-1] + math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]))
-    total_len = arc[-1] or 1.0
+        ds = math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1])
+        avg_dens = 0.5 * (dense[i][2] + dense[i - 1][2])
+        weighted.append(weighted[-1] + ds * (1.0 + 0.65 * avg_dens))
+    total_w = weighted[-1] or 1.0
 
     uniform: list[tuple[float, float, float]] = []
     j = 0
     for s in range(samples):
-        target_d = (s / float(samples - 1)) * total_len
-        while j < len(arc) - 2 and arc[j + 1] < target_d:
+        target_w = (s / float(samples - 1)) * total_w
+        while j < len(weighted) - 2 and weighted[j + 1] < target_w:
             j += 1
-        seg = (arc[j + 1] - arc[j]) or 1.0
-        frac = max(0.0, min(1.0, (target_d - arc[j]) / seg))
+        seg = (weighted[j + 1] - weighted[j]) or 1.0
+        frac = max(0.0, min(1.0, (target_w - weighted[j]) / seg))
         ux = dense[j][0] + frac * (dense[j + 1][0] - dense[j][0])
         uy = dense[j][1] + frac * (dense[j + 1][1] - dense[j][1])
         ut = t_start + (s / float(samples - 1)) * (t_end - t_start)
@@ -92,20 +123,14 @@ def build_graceful_koi_path(
         by_col.setdefault(int(c["col"]), []).append({"idx": idx, **c})
 
     cols = sorted(by_col.keys())
-    anchors = [
-        (
-            sum(float(g["x"]) for g in by_col[col]) / len(by_col[col]),
-            sum(float(g["y"]) for g in by_col[col]) / len(by_col[col]),
-        )
-        for col in cols
-    ]
+    anchors = _build_spine_anchors(cols, by_col)
     if not anchors:
         return [], {}
 
-    first_x, first_y = anchors[0]
-    last_x, last_y = anchors[-1]
-    anchors = [(max(28.0, first_x - 38.0), first_y)] + anchors + [(min(852.0, last_x + 38.0), last_y)]
-    uniform = _resample_uniform(_sample_catmull_rom(anchors), t_start, t_end, samples)
+    first_x, first_y, _ = anchors[0]
+    last_x, last_y, _ = anchors[-1]
+    padded = [(max(28.0, first_x - 38.0), first_y, 0.0)] + anchors + [(min(852.0, last_x + 38.0), last_y, 0.0)]
+    uniform = _resample_weighted(_sample_catmull_rom(padded), t_start, t_end, samples)
 
     raw_angles = [
         max(
@@ -130,13 +155,16 @@ def build_graceful_koi_path(
         smoothed_pts.append((ux, uy, ut, ema))
 
     timing: dict[int, float] = {}
-    for col in cols:
-        grp = by_col[col]
-        cx = sum(float(g["x"]) for g in grp) / len(grp)
-        base_t = min(smoothed_pts, key=lambda p: abs(p[0] - cx))[2]
-        for k, g in enumerate(grp):
-            offset = (k - (len(grp) - 1) / 2.0) * 0.22
-            timing[int(g["idx"])] = max(t_start, min(t_end, base_t + offset))
+    for idx, c in enumerate(tour):
+        gx = float(c["x"])
+        gy = float(c["y"])
+        best_p = min(
+            smoothed_pts,
+            key=lambda p: math.hypot((p[0] - gx) * 1.45, (p[1] - gy) * 0.65),
+        )
+        radial_dist = math.hypot(best_p[0] - gx, best_p[1] - gy)
+        wake_delay = min(1.85, radial_dist * 0.024)
+        timing[idx] = max(t_start, min(t_end, best_p[2] + wake_delay))
     return smoothed_pts, timing
 
 
