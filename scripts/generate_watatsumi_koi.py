@@ -7,7 +7,8 @@ import urllib.request
 from typing import Any
 
 from koi_path import (
-    build_graceful_koi_path,
+    build_twin_koi_css,
+    build_twin_koi_paths,
     plan_koi_tour,
     select_plus_popups,
     select_ripple_indices,
@@ -168,9 +169,10 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     t_start = 4.0
     t_end = 86.0
 
-    graceful_pts: list[tuple[float, float, float, float]] = []
+    upper_pts: list[tuple[float, float, float, float]] = []
+    lower_pts: list[tuple[float, float, float, float]] = []
     if tour:
-        graceful_pts, timing_map = build_graceful_koi_path(tour, t_start, t_end, samples=110)
+        upper_pts, lower_pts, timing_map = build_twin_koi_paths(tour, t_start, t_end, samples=100)
         for i, c in enumerate(tour):
             c["t"] = timing_map.get(i, t_start)
         tour.sort(key=lambda item: (item["t"], item["col"], item["row"]))
@@ -194,23 +196,7 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
         f".prog-bar {{ transform-origin: 25px 173px; animation: barFill {dur:.0f}s linear infinite; }}",
     ]
 
-    if graceful_pts:
-        kf_lines: list[str] = []
-        fx, fy, _ft, fang = graceful_pts[0]
-        lx, ly, _lt, lang = graceful_pts[-1]
-        kf_lines.append(f"0% {{ transform: translate({fx - 26:.1f}px, {fy:.1f}px) rotate({fang:.1f}deg); opacity: 0; }}")
-        kf_lines.append(f"{t_start - 1.5:.2f}% {{ transform: translate({fx - 10:.1f}px, {fy:.1f}px) rotate({fang:.1f}deg); opacity: 1; }}")
-        for px, py, pt, pang in graceful_pts:
-            kf_lines.append(f"{pt:.2f}% {{ transform: translate({px:.1f}px, {py:.1f}px) rotate({pang:.1f}deg); opacity: 1; }}")
-        kf_lines.append(f"{t_end + 3.5:.2f}% {{ transform: translate({lx + 24:.1f}px, {ly:.1f}px) rotate({lang:.1f}deg); opacity: 0; }}")
-        kf_lines.append(f"100% {{ transform: translate({lx + 24:.1f}px, {ly:.1f}px) rotate({lang:.1f}deg); opacity: 0; }}")
-        css_rules.append("@keyframes koiSwim { " + " ".join(kf_lines) + " }")
-        css_rules.append(f".koi-wrap {{ animation: koiSwim {dur:.0f}s linear infinite; }}")
-    else:
-        css_rules.append(
-            "@keyframes koiIdle { 0% { transform: translate(40px, 102px); opacity: 0; } 10%, 90% { opacity: 1; } 100% { transform: translate(840px, 102px); opacity: 0; } }"
-        )
-        css_rules.append(f".koi-wrap {{ animation: koiIdle {dur:.0f}s ease-in-out infinite; }}")
+    css_rules.extend(build_twin_koi_css(upper_pts, lower_pts, dur))
 
     active_rects: list[str] = []
     ripples: list[str] = []
@@ -319,6 +305,11 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
       <stop offset="55%" stop-color="{th['koi_body']}"/>
       <stop offset="100%" stop-color="{th['koi_head']}"/>
     </linearGradient>
+    <linearGradient id="koiAquaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{th['koi_accent']}"/>
+      <stop offset="55%" stop-color="{th['koi_fin']}"/>
+      <stop offset="100%" stop-color="{th['koi_head']}"/>
+    </linearGradient>
     <clipPath id="koiCardClip">
       <rect x="0" y="0" width="880" height="192" rx="18" ry="18"/>
     </clipPath>
@@ -335,10 +326,26 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     <g>{"".join(active_rects)}</g>
     <g>{"".join(ripples)}</g>
 
-    <g class="koi-wrap">
-      <ellipse class="koi-halo" cx="-2" cy="0" rx="17" ry="10" fill="{th['koi_fin']}" fill-opacity="0.24"/>
-      <circle class="koi-bub1" cx="-16" cy="-4" r="1.8" fill="{th['koi_fin']}" fill-opacity="0.62"/>
-      <circle class="koi-bub2" cx="-20" cy="4" r="1.4" fill="{th['koi_body']}" fill-opacity="0.58"/>
+    <g class="koi-wrap-b">
+      <ellipse class="koi-halo" cx="-2" cy="0" rx="15" ry="9" fill="{th['koi_accent']}" fill-opacity="0.22"/>
+      <circle class="koi-bub2" cx="-18" cy="3" r="1.4" fill="{th['koi_fin']}" fill-opacity="0.58"/>
+      <g class="koi-body">
+        <g class="koi-tail">
+          <path d="M-7 0 C-12.5 -4.8 -17 -7.4 -21.5 -5.4 C-18.5 -1.8 -18.5 1.8 -21.5 5.4 C-17 7.4 -12.5 4.8 -7 0 Z" fill="{th['koi_accent']}" fill-opacity="0.76"/>
+        </g>
+        <path class="koi-fin-l" d="M-1 -4.2 C1 -8.2 4.8 -8.2 5.4 -3.8" fill="{th['koi_fin']}" fill-opacity="0.68"/>
+        <path class="koi-fin-r" d="M-1 4.2 C1 8.2 4.8 8.2 5.4 3.8" fill="{th['koi_fin']}" fill-opacity="0.68"/>
+        <path d="M-8.8 0 C-6.2 -5 1.8 -5.8 8.8 -2.8 C12 -1.4 12.8 1.4 8.8 2.8 C1.8 5.8 -6.2 5 -8.8 0 Z" fill="url(#koiAquaGrad)"/>
+        <ellipse cx="1.8" cy="0" rx="3" ry="1.5" fill="{th['koi_fin']}" fill-opacity="0.86"/>
+        <circle cx="7.6" cy="-1.5" r="1.05" fill="{th['koi_eye']}"/>
+        <circle cx="7.6" cy="1.5" r="1.05" fill="{th['koi_eye']}"/>
+      </g>
+    </g>
+
+    <g class="koi-wrap-a">
+      <ellipse class="koi-halo" cx="-2" cy="0" rx="16.5" ry="9.5" fill="{th['koi_fin']}" fill-opacity="0.24"/>
+      <circle class="koi-bub1" cx="-16" cy="-4" r="1.7" fill="{th['koi_fin']}" fill-opacity="0.62"/>
+      <circle class="koi-bub2" cx="-20" cy="4" r="1.35" fill="{th['koi_body']}" fill-opacity="0.58"/>
       <g class="koi-body">
         <g class="koi-tail">
           <path d="M-8 0 C-14 -5.5 -19 -8.5 -24 -6.2 C-20.5 -2 -20.5 2 -24 6.2 C-19 8.5 -14 5.5 -8 0 Z" fill="{th['koi_fin']}" fill-opacity="0.78"/>
