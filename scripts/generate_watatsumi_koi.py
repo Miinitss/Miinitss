@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
-import math
 import os
 import sys
 import urllib.request
 from typing import Any
+
+from koi_path import build_graceful_koi_path, plan_koi_tour, select_plus_popups
 
 LEVEL_MAP = {
     "NONE": 0,
@@ -117,59 +118,6 @@ def build_demo_calendar() -> dict[str, Any]:
     return {"totalContributions": total, "weeks": weeks}
 
 
-def plan_koi_tour(active: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    if not active:
-        return []
-    remaining = list(active)
-    remaining.sort(key=lambda c: (c["col"], c["row"]))
-    tour = [remaining.pop(0)]
-    while remaining:
-        last = tour[-1]
-        best_idx = min(
-            range(len(remaining)),
-            key=lambda i: (remaining[i]["x"] - last["x"]) ** 2 + (remaining[i]["y"] - last["y"]) ** 2,
-        )
-        tour.append(remaining.pop(best_idx))
-    return tour
-
-
-def select_plus_popups(tour: list[dict[str, Any]], max_popups: int = 16) -> set[int]:
-    ranked = sorted(range(len(tour)), key=lambda i: (-tour[i]["count"], i))
-    chosen: list[int] = []
-    for idx in ranked:
-        if len(chosen) >= max_popups:
-            break
-        c = tour[idx]
-        if c["count"] <= 0:
-            continue
-        too_close = any(
-            abs(c["t"] - tour[j]["t"]) < 2.8 and math.hypot(c["x"] - tour[j]["x"], c["y"] - tour[j]["y"]) < 42
-            for j in chosen
-        )
-        if not too_close:
-            chosen.append(idx)
-    return set(chosen)
-
-
-def _smooth_tour_points(tour: list[dict[str, Any]], max_out: int = 120) -> list[tuple[float, float, float]]:
-    pts = [(float(c["x"]), float(c["y"]), float(c["t"])) for c in tour]
-    if len(pts) < 3:
-        return pts
-    for _ in range(2):
-        nxt: list[tuple[float, float, float]] = [pts[0]]
-        for i in range(len(pts) - 1):
-            x0, y0, t0 = pts[i]
-            x1, y1, t1 = pts[i + 1]
-            nxt.append((0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1, 0.75 * t0 + 0.25 * t1))
-            nxt.append((0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1, 0.25 * t0 + 0.75 * t1))
-        nxt.append(pts[-1])
-        pts = nxt
-    if len(pts) > max_out:
-        step = (len(pts) - 1) / float(max_out - 1)
-        pts = [pts[round(i * step)] for i in range(max_out)]
-    return pts
-
-
 def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     th = THEMES[mode]
     weeks = calendar.get("weeks", [])[-53:]
@@ -215,16 +163,11 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     t_start = 4.0
     t_end = 88.0
 
-    if len(tour) == 1:
-        tour[0]["t"] = (t_start + t_end) / 2.0
-    elif len(tour) > 1:
-        dists = [0.0]
-        for i in range(1, len(tour)):
-            d = math.hypot(tour[i]["x"] - tour[i - 1]["x"], tour[i]["y"] - tour[i - 1]["y"])
-            dists.append(dists[-1] + max(18.0, d))
-        total_dist = dists[-1] or 1.0
+    graceful_pts: list[tuple[float, float, float, float]] = []
+    if tour:
+        graceful_pts, timing_map = build_graceful_koi_path(tour, t_start, t_end, samples=110)
         for i, c in enumerate(tour):
-            c["t"] = t_start + (dists[i] / total_dist) * (t_end - t_start)
+            c["t"] = timing_map.get(i, t_start)
 
     css_rules: list[str] = [
         "@keyframes bodySway { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }",
@@ -245,39 +188,16 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
         f".prog-bar {{ transform-origin: 25px 173px; animation: barFill {dur:.0f}s linear infinite; }}",
     ]
 
-    if tour:
+    if graceful_pts:
         kf_lines: list[str] = []
-        smooth_pts = _smooth_tour_points(tour, max_out=120)
-        fx, fy, _ft = smooth_pts[0]
-        lx, ly, _lt = smooth_pts[-1]
-        kf_lines.append(
-            f"0% {{ transform: translate({fx - 26:.1f}px, {fy:.1f}px) rotate(0deg); opacity: 0; }}"
-        )
-        kf_lines.append(
-            f"{t_start - 1.5:.2f}% {{ transform: translate({fx - 10:.1f}px, {fy:.1f}px) rotate(0deg); opacity: 1; }}"
-        )
-        prev_angle = 0.0
-        for i, (px, py, pt) in enumerate(smooth_pts):
-            p_prev = smooth_pts[max(0, i - 1)]
-            p_next = smooth_pts[min(len(smooth_pts) - 1, i + 1)]
-            dx = p_next[0] - p_prev[0]
-            dy = p_next[1] - p_prev[1]
-            if math.hypot(dx, dy) > 0.01:
-                raw_angle = math.degrees(math.atan2(dy, dx))
-                diff = (raw_angle - prev_angle + 180.0) % 360.0 - 180.0
-                angle = prev_angle + diff * 0.85
-                prev_angle = angle
-            else:
-                angle = prev_angle
-            kf_lines.append(
-                f"{pt:.2f}% {{ transform: translate({px:.1f}px, {py:.1f}px) rotate({angle:.1f}deg); opacity: 1; }}"
-            )
-        kf_lines.append(
-            f"{t_end + 3.5:.2f}% {{ transform: translate({lx + 24:.1f}px, {ly:.1f}px) rotate({prev_angle:.1f}deg); opacity: 0; }}"
-        )
-        kf_lines.append(
-            f"100% {{ transform: translate({lx + 24:.1f}px, {ly:.1f}px) rotate({prev_angle:.1f}deg); opacity: 0; }}"
-        )
+        fx, fy, _ft, fang = graceful_pts[0]
+        lx, ly, _lt, lang = graceful_pts[-1]
+        kf_lines.append(f"0% {{ transform: translate({fx - 26:.1f}px, {fy:.1f}px) rotate({fang:.1f}deg); opacity: 0; }}")
+        kf_lines.append(f"{t_start - 1.5:.2f}% {{ transform: translate({fx - 10:.1f}px, {fy:.1f}px) rotate({fang:.1f}deg); opacity: 1; }}")
+        for px, py, pt, pang in graceful_pts:
+            kf_lines.append(f"{pt:.2f}% {{ transform: translate({px:.1f}px, {py:.1f}px) rotate({pang:.1f}deg); opacity: 1; }}")
+        kf_lines.append(f"{t_end + 3.5:.2f}% {{ transform: translate({lx + 24:.1f}px, {ly:.1f}px) rotate({lang:.1f}deg); opacity: 0; }}")
+        kf_lines.append(f"100% {{ transform: translate({lx + 24:.1f}px, {ly:.1f}px) rotate({lang:.1f}deg); opacity: 0; }}")
         css_rules.append("@keyframes koiSwim { " + " ".join(kf_lines) + " }")
         css_rules.append(f".koi-wrap {{ animation: koiSwim {dur:.0f}s linear infinite; }}")
     else:
