@@ -1,0 +1,42 @@
+name: Update Discloud Status Badges
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/discloud-status.yml"
+      - "scripts/generate_discloud_status.py"
+
+permissions:
+  contents: write
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate Discloud status JSONs
+        env:
+          GH_TOKEN: ${{ secrets.SNK_TOKEN || secrets.GITHUB_TOKEN }}
+        run: python3 scripts/generate_discloud_status.py
+
+      - name: Publish status JSONs to status branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: status
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
