@@ -151,6 +151,25 @@ def select_plus_popups(tour: list[dict[str, Any]], max_popups: int = 16) -> set[
     return set(chosen)
 
 
+def _smooth_tour_points(tour: list[dict[str, Any]], max_out: int = 120) -> list[tuple[float, float, float]]:
+    pts = [(float(c["x"]), float(c["y"]), float(c["t"])) for c in tour]
+    if len(pts) < 3:
+        return pts
+    for _ in range(2):
+        nxt: list[tuple[float, float, float]] = [pts[0]]
+        for i in range(len(pts) - 1):
+            x0, y0, t0 = pts[i]
+            x1, y1, t1 = pts[i + 1]
+            nxt.append((0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1, 0.75 * t0 + 0.25 * t1))
+            nxt.append((0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1, 0.25 * t0 + 0.75 * t1))
+        nxt.append(pts[-1])
+        pts = nxt
+    if len(pts) > max_out:
+        step = (len(pts) - 1) / float(max_out - 1)
+        pts = [pts[round(i * step)] for i in range(max_out)]
+    return pts
+
+
 def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     th = THEMES[mode]
     weeks = calendar.get("weeks", [])[-53:]
@@ -160,7 +179,7 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     grid_y = 48.0
     cell = 11.8
     step = 15.7
-    dur = 20.0
+    dur = 24.0
 
     base_rects: list[str] = []
     active: list[dict[str, Any]] = []
@@ -208,48 +227,56 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
             c["t"] = t_start + (dists[i] / total_dist) * (t_end - t_start)
 
     css_rules: list[str] = [
-        "@keyframes tailWag { 0%, 100% { transform: rotate(-11deg); } 50% { transform: rotate(11deg); } }",
-        ".koi-tail { transform-origin: -8px 0px; animation: tailWag 0.65s ease-in-out infinite; }",
+        "@keyframes bodySway { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }",
+        "@keyframes tailWag { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }",
+        "@keyframes finL { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }",
+        "@keyframes finR { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-12deg); } }",
+        "@keyframes haloBreath { 0%, 100% { transform: scale(0.92); opacity: 0.22; } 50% { transform: scale(1.18); opacity: 0.36; } }",
+        "@keyframes bubDrift1 { 0% { transform: translate(0px, 0px) scale(0.7); opacity: 0; } 25% { opacity: 0.65; } 100% { transform: translate(-18px, -7px) scale(1.2); opacity: 0; } }",
+        "@keyframes bubDrift2 { 0% { transform: translate(0px, 0px) scale(0.6); opacity: 0; } 30% { opacity: 0.58; } 100% { transform: translate(-16px, 8px) scale(1.15); opacity: 0; } }",
+        ".koi-body { transform-origin: 4px 0px; animation: bodySway 0.62s ease-in-out infinite; }",
+        ".koi-tail { transform-origin: -8px 0px; animation: tailWag 0.62s ease-in-out 0.14s infinite; }",
+        ".koi-fin-l { transform-origin: 4px -4.5px; animation: finL 0.88s ease-in-out infinite; }",
+        ".koi-fin-r { transform-origin: 4px 4.5px; animation: finR 0.88s ease-in-out infinite; }",
+        ".koi-halo { transform-origin: -2px 0px; animation: haloBreath 1.9s ease-in-out infinite; }",
+        ".koi-bub1 { animation: bubDrift1 1.6s ease-out infinite; }",
+        ".koi-bub2 { animation: bubDrift2 1.9s ease-out 0.7s infinite; }",
         f"@keyframes barFill {{ 0%, {t_start:.1f}% {{ transform: scaleX(0); }} {t_end:.1f}%, 96% {{ transform: scaleX(1); }} 100% {{ transform: scaleX(0); }} }}",
         f".prog-bar {{ transform-origin: 25px 173px; animation: barFill {dur:.0f}s linear infinite; }}",
     ]
 
     if tour:
         kf_lines: list[str] = []
-        first = tour[0]
-        last = tour[-1]
+        smooth_pts = _smooth_tour_points(tour, max_out=120)
+        fx, fy, _ft = smooth_pts[0]
+        lx, ly, _lt = smooth_pts[-1]
         kf_lines.append(
-            f"0% {{ transform: translate({first['x'] - 24:.1f}px, {first['y']:.1f}px) rotate(0deg); opacity: 0; }}"
+            f"0% {{ transform: translate({fx - 26:.1f}px, {fy:.1f}px) rotate(0deg); opacity: 0; }}"
         )
         kf_lines.append(
-            f"{t_start - 1.2:.2f}% {{ transform: translate({first['x'] - 10:.1f}px, {first['y']:.1f}px) rotate(0deg); opacity: 1; }}"
+            f"{t_start - 1.5:.2f}% {{ transform: translate({fx - 10:.1f}px, {fy:.1f}px) rotate(0deg); opacity: 1; }}"
         )
-        sample_step = max(1, len(tour) // 75)
-        sampled_indices = list(range(0, len(tour), sample_step))
-        if sampled_indices[-1] != len(tour) - 1:
-            sampled_indices.append(len(tour) - 1)
-
         prev_angle = 0.0
-        for pos_i, idx in enumerate(sampled_indices):
-            cur = tour[idx]
-            if pos_i + 1 < len(sampled_indices):
-                nxt = tour[sampled_indices[pos_i + 1]]
-                dx = nxt["x"] - cur["x"]
-                dy = nxt["y"] - cur["y"]
+        for i, (px, py, pt) in enumerate(smooth_pts):
+            p_prev = smooth_pts[max(0, i - 1)]
+            p_next = smooth_pts[min(len(smooth_pts) - 1, i + 1)]
+            dx = p_next[0] - p_prev[0]
+            dy = p_next[1] - p_prev[1]
+            if math.hypot(dx, dy) > 0.01:
                 raw_angle = math.degrees(math.atan2(dy, dx))
                 diff = (raw_angle - prev_angle + 180.0) % 360.0 - 180.0
-                angle = prev_angle + diff
+                angle = prev_angle + diff * 0.85
                 prev_angle = angle
             else:
                 angle = prev_angle
             kf_lines.append(
-                f"{cur['t']:.2f}% {{ transform: translate({cur['x']:.1f}px, {cur['y']:.1f}px) rotate({angle:.1f}deg); opacity: 1; }}"
+                f"{pt:.2f}% {{ transform: translate({px:.1f}px, {py:.1f}px) rotate({angle:.1f}deg); opacity: 1; }}"
             )
         kf_lines.append(
-            f"{t_end + 3.5:.2f}% {{ transform: translate({last['x'] + 22:.1f}px, {last['y']:.1f}px) rotate({prev_angle:.1f}deg); opacity: 0; }}"
+            f"{t_end + 3.5:.2f}% {{ transform: translate({lx + 24:.1f}px, {ly:.1f}px) rotate({prev_angle:.1f}deg); opacity: 0; }}"
         )
         kf_lines.append(
-            f"100% {{ transform: translate({last['x'] + 22:.1f}px, {last['y']:.1f}px) rotate({prev_angle:.1f}deg); opacity: 0; }}"
+            f"100% {{ transform: translate({lx + 24:.1f}px, {ly:.1f}px) rotate({prev_angle:.1f}deg); opacity: 0; }}"
         )
         css_rules.append("@keyframes koiSwim { " + " ".join(kf_lines) + " }")
         css_rules.append(f".koi-wrap {{ animation: koiSwim {dur:.0f}s linear infinite; }}")
@@ -384,18 +411,20 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
     <g>{"".join(ripples)}</g>
 
     <g class="koi-wrap">
-      <ellipse cx="-2" cy="0" rx="16" ry="9" fill="{th['koi_fin']}" fill-opacity="0.20"/>
-      <g class="koi-tail">
-        <path d="M-8 0 C-14 -5 -19 -8 -23 -6 C-20 -2 -20 2 -23 6 C-19 8 -14 5 -8 0 Z" fill="{th['koi_fin']}" fill-opacity="0.72"/>
+      <ellipse class="koi-halo" cx="-2" cy="0" rx="17" ry="10" fill="{th['koi_fin']}" fill-opacity="0.24"/>
+      <circle class="koi-bub1" cx="-16" cy="-4" r="1.8" fill="{th['koi_fin']}" fill-opacity="0.62"/>
+      <circle class="koi-bub2" cx="-20" cy="4" r="1.4" fill="{th['koi_body']}" fill-opacity="0.58"/>
+      <g class="koi-body">
+        <g class="koi-tail">
+          <path d="M-8 0 C-14 -5.5 -19 -8.5 -24 -6.2 C-20.5 -2 -20.5 2 -24 6.2 C-19 8.5 -14 5.5 -8 0 Z" fill="{th['koi_fin']}" fill-opacity="0.78"/>
+        </g>
+        <path class="koi-fin-l" d="M-1 -5 C1 -9.5 5.5 -9.5 6.2 -4.4" fill="{th['koi_accent']}" fill-opacity="0.70"/>
+        <path class="koi-fin-r" d="M-1 5 C1 9.5 5.5 9.5 6.2 4.4" fill="{th['koi_accent']}" fill-opacity="0.70"/>
+        <path d="M-10 0 C-7 -5.8 2 -6.8 10 -3.2 C13.5 -1.6 14.5 1.6 10 3.2 C2 6.8 -7 5.8 -10 0 Z" fill="url(#koiBodyGrad)"/>
+        <ellipse cx="2" cy="0" rx="3.5" ry="1.8" fill="{th['koi_body']}" fill-opacity="0.88"/>
+        <circle cx="8.8" cy="-1.7" r="1.15" fill="{th['koi_eye']}"/>
+        <circle cx="8.8" cy="1.7" r="1.15" fill="{th['koi_eye']}"/>
       </g>
-      <path d="M-10 0 C-7 -5.8 2 -6.8 10 -3.2 C13.5 -1.6 14.5 1.6 10 3.2 C2 6.8 -7 5.8 -10 0 Z" fill="url(#koiBodyGrad)"/>
-      <path d="M-1 -5 C1 -9 5 -9 6 -4.5" fill="{th['koi_accent']}" fill-opacity="0.65"/>
-      <path d="M-1 5 C1 9 5 9 6 4.5" fill="{th['koi_accent']}" fill-opacity="0.65"/>
-      <ellipse cx="2" cy="0" rx="3.4" ry="1.8" fill="{th['koi_body']}" fill-opacity="0.85"/>
-      <circle cx="8.8" cy="-1.7" r="1.15" fill="{th['koi_eye']}"/>
-      <circle cx="8.8" cy="1.7" r="1.15" fill="{th['koi_eye']}"/>
-      <circle cx="-18" cy="-6" r="1.6" fill="{th['koi_fin']}" fill-opacity="0.55"/>
-      <circle cx="-24" cy="4" r="1.2" fill="{th['koi_body']}" fill-opacity="0.55"/>
     </g>
 
     <g>{"".join(popups)}</g>
