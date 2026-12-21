@@ -334,11 +334,11 @@ def generate_svg(calendar: dict[str, Any], mode: str) -> str:
                 )
             counter_elems.append(
                 f'<text x="854" y="28" text-anchor="end" font-size="11.5" font-weight="600" fill="{th["counter"]}" '
-                f'style="opacity:0;animation:c{m_i} {dur:.0f}s linear infinite">✦ {mval} / {display_total} ripples</text>'
+                f'style="opacity:0;animation:c{m_i} {dur:.0f}s linear infinite">{mval} / {display_total} ripples</text>'
             )
     else:
         counter_elems.append(
-            f'<text x="854" y="28" text-anchor="end" font-size="11.5" font-weight="600" fill="{th["counter"]}">✦ {display_total} ripples</text>'
+            f'<text x="854" y="28" text-anchor="end" font-size="11.5" font-weight="600" fill="{th["counter"]}">{display_total} ripples</text>'
         )
 
     legend_dots = "".join(
